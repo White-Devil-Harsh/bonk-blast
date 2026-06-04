@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Bonk Blast! 🎉</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ===== CSS VARIABLES & RESET ===== */
+:root {
+  --bg1: #fdf0ff; --bg2: #e8f4ff; --bg3: #fff0f5;
+  --card: #ffffffcc; --card-solid: #ffffff;
+  --shadow: rgba(160,100,200,0.18);
+  --text: #3d2060; --text2: #7a5a9a; --text3: #b39dcc;
+  --accent: #c77dff; --accent2: #ff85c2; --accent3: #ffd166;
+  --coin: #ffd166; --combo: #ff85c2;
+  --btn-shadow: 0 4px 0 rgba(0,0,0,0.12);
+  --border-r: 20px; --border-r-sm: 12px;
+  --font-title: 'Fredoka One', cursive;
+  --font-body: 'Nunito', sans-serif;
+  --panel-bg: rgba(255,255,255,0.82);
+  --panel-border: rgba(180,120,255,0.18);
+}
+body.dark {
+  --bg1: #1a0d2e; --bg2: #0d1a2e; --bg3: #2e0d1a;
+  --card: #2a1840cc; --card-solid: #2a1840;
+  --shadow: rgba(0,0,0,0.4);
+  --text: #f0e0ff; --text2: #c9a8f0; --text3: #7a5a9a;
+  --accent: #c77dff; --accent2: #ff85c2; --accent3: #ffd166;
+  --panel-bg: rgba(30,15,50,0.88);
+  --panel-border: rgba(180,120,255,0.22);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: var(--font-body);
+  background: linear-gradient(135deg, var(--bg1) 0%, var(--bg2) 50%, var(--bg3) 100%);
+  min-height: 100vh; overflow: hidden; user-select: none;
+  color: var(--text); transition: background 0.4s, color 0.3s;
+  touch-action: manipulation;
+}
+
+/* ===== BACKGROUND PARTICLES ===== */
+#bg-canvas { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+
+/* ===== GAME CANVAS (particles/effects) ===== */
+#fx-canvas { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
+
+/* ===== LAYOUT ===== */
+#app { position: relative; z-index: 10; display: flex; flex-direction: column; height: 100vh; max-width: 540px; margin: 0 auto; padding: 10px 12px; gap: 8px; }
+
+/* ===== TOP BAR ===== */
+#top-bar {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--panel-bg); border: 1px solid var(--panel-border);
+  border-radius: var(--border-r); padding: 8px 14px;
+  backdrop-filter: blur(12px); box-shadow: 0 2px 16px var(--shadow);
+}
+#coin-display { display: flex; align-items: center; gap: 6px; font-family: var(--font-title); font-size: 1.3rem; color: var(--coin); flex: 1; }
+.coin-icon { font-size: 1.5rem; }
+#combo-bar { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: 1; }
+#combo-label { font-size: 0.65rem; font-weight: 700; color: var(--text3); letter-spacing: 0.1em; text-transform: uppercase; }
+#combo-text { font-family: var(--font-title); font-size: 1.1rem; color: var(--combo); }
+#combo-fill-wrap { width: 80px; height: 5px; background: rgba(255,133,194,0.2); border-radius: 4px; overflow: hidden; }
+#combo-fill { height: 100%; background: linear-gradient(90deg, #ff85c2, #c77dff); border-radius: 4px; width: 0%; transition: width 0.1s; }
+.top-btns { display: flex; gap: 6px; }
+.icon-btn {
+  width: 36px; height: 36px; border-radius: 50%; border: none; cursor: pointer;
+  background: rgba(199,125,255,0.15); color: var(--text); font-size: 1.1rem;
+  display: flex; align-items: center; justify-content: center;
+  transition: transform 0.15s, background 0.2s; flex-shrink: 0;
+}
+.icon-btn:hover { background: rgba(199,125,255,0.3); transform: scale(1.1); }
+.icon-btn:active { transform: scale(0.9); }
+
+/* ===== WEAPON ARSENAL BAR (CHANGED: renamed from weapon-bar, all weapons always unlocked) ===== */
+/* CHANGED: Added arsenal-label row above the scroll area */
+#arsenal-section {
+  display: flex; flex-direction: column; gap: 4px;
+}
+#arsenal-label-row {
+  display: flex; align-items: center; justify-content: space-between; padding: 0 4px;
+}
+#arsenal-title {
+  font-size: 0.62rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.12em; color: var(--text3);
+}
+#arsenal-hint {
+  font-size: 0.58rem; color: var(--text3); opacity: 0.7;
+}
+/* CHANGED: id renamed to weapon-bar for minimal HTML change, but styled as the full arsenal */
+#weapon-bar {
+  display: flex; gap: 6px; padding: 8px 10px;
+  background: var(--panel-bg); border: 1px solid var(--panel-border);
+  border-radius: var(--border-r); backdrop-filter: blur(12px);
+  overflow-x: auto; scrollbar-width: none;
+}
+#weapon-bar::-webkit-scrollbar { display: none; }
+.weapon-btn {
+  /* CHANGED: slightly narrower so all 19 weapons are scrollable comfortably */
+  flex-shrink: 0; width: 50px; height: 54px; border-radius: 14px; border: 2px solid transparent;
+  background: rgba(199,125,255,0.1); cursor: pointer; font-size: 1.4rem;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  /* CHANGED: smooth hover transition including box-shadow for glow effect */
+  transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  position: relative; gap: 1px;
+}
+.weapon-btn span.wlabel { font-size: 0.42rem; font-weight: 700; color: var(--text3); font-family: var(--font-body); }
+/* CHANGED: active state now includes a soft purple glow (box-shadow) */
+.weapon-btn.active {
+  border-color: var(--accent);
+  background: rgba(199,125,255,0.28);
+  transform: scale(1.1);
+  box-shadow: 0 0 10px 2px rgba(199,125,255,0.45), 0 0 20px 4px rgba(199,125,255,0.18);
+}
+/* CHANGED: hover on any button (no locked check needed — all unlocked) */
+.weapon-btn:hover { transform: scale(1.07); background: rgba(199,125,255,0.22); }
+.weapon-btn:active { transform: scale(0.95); }
+/* CHANGED: keyboard shortcut badge shown on first 10 weapons */
+.weapon-btn .kbd-hint {
+  position: absolute; top: 2px; right: 3px;
+  font-size: 0.38rem; font-weight: 800; color: var(--text3);
+  font-family: var(--font-body); line-height: 1;
+  background: rgba(199,125,255,0.15); border-radius: 3px; padding: 1px 2px;
+}
+/* REMOVED: .weapon-btn.locked styles — no locked weapons exist anymore */
+
+/* ===== GAME ARENA ===== */
+#arena {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  position: relative; overflow: visible;
+}
+
+/* ===== DUMMY CHARACTER ===== */
+#dummy-wrap {
+  position: relative; cursor: pointer; width: 180px; height: 200px;
+  display: flex; align-items: center; justify-content: center;
+  transition: filter 0.1s;
+}
+#dummy-wrap:active { transform: scale(0.96); }
+#dummy-svg { width: 160px; height: 180px; overflow: visible; }
+.dummy-body { transition: all 0.05s; transform-origin: center bottom; }
+
+/* ===== FLOATING TEXTS ===== */
+.float-text {
+  position: fixed; font-family: var(--font-title); pointer-events: none;
+  z-index: 50; animation: floatUp 1s ease-out forwards;
+}
+@keyframes floatUp {
+  0% { opacity: 1; transform: translateY(0) scale(1); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-80px) scale(0.7); }
+}
+
+/* ===== CRITICAL BONK ===== */
+#critical-banner {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0);
+  font-family: var(--font-title); font-size: 2.2rem; color: #fff;
+  background: linear-gradient(135deg, #ff6b6b, #ffd166);
+  padding: 12px 28px; border-radius: 20px; z-index: 100;
+  box-shadow: 0 8px 32px rgba(255,107,107,0.5);
+  transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  pointer-events: none; white-space: nowrap;
+}
+#critical-banner.show { transform: translate(-50%, -50%) scale(1); }
+
+/* ===== TREASURE BOX ===== */
+#treasure-wrap {
+  position: fixed; z-index: 40; cursor: pointer;
+  font-size: 3rem; animation: treasureBounce 1s ease-in-out infinite alternate;
+  filter: drop-shadow(0 4px 12px rgba(255,209,102,0.6));
+  display: none;
+}
+@keyframes treasureBounce { 0% { transform: translateY(0) rotate(-5deg); } 100% { transform: translateY(-12px) rotate(5deg); } }
+
+/* ===== DAILY REWARD ===== */
+#daily-banner {
+  position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,0.5);
+  display: none; align-items: center; justify-content: center; backdrop-filter: blur(4px);
+}
+#daily-banner.show { display: flex; }
+.modal-card {
+  background: var(--card-solid); border-radius: 28px; padding: 32px 28px;
+  text-align: center; max-width: 340px; width: 90%; box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes popIn { 0% { transform: scale(0.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.modal-title { font-family: var(--font-title); font-size: 1.8rem; color: var(--text); margin-bottom: 8px; }
+.modal-sub { font-size: 0.9rem; color: var(--text2); margin-bottom: 20px; }
+.modal-reward { font-size: 3rem; margin: 16px 0; }
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: #fff; border: none; border-radius: 50px; padding: 12px 32px;
+  font-family: var(--font-title); font-size: 1.1rem; cursor: pointer;
+  box-shadow: var(--btn-shadow); transition: transform 0.15s, box-shadow 0.15s;
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 0 rgba(0,0,0,0.12); }
+.btn-primary:active { transform: translateY(1px); box-shadow: 0 2px 0 rgba(0,0,0,0.12); }
+
+/* ===== SHOP / STATS / SETTINGS PANEL ===== */
+.side-panel {
+  position: fixed; inset: 0; z-index: 150; background: rgba(0,0,0,0.45);
+  display: none; align-items: flex-end; justify-content: center;
+  backdrop-filter: blur(4px);
+}
+.side-panel.show { display: flex; }
+.panel-sheet {
+  background: var(--card-solid); border-radius: 28px 28px 0 0; padding: 24px 20px 32px;
+  width: 100%; max-width: 540px; max-height: 82vh; overflow-y: auto;
+  animation: slideUp 0.35s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes slideUp { 0% { transform: translateY(100%); } 100% { transform: translateY(0); } }
+.panel-handle { width: 40px; height: 4px; background: var(--text3); border-radius: 4px; margin: 0 auto 20px; }
+.panel-title { font-family: var(--font-title); font-size: 1.5rem; color: var(--text); margin-bottom: 16px; }
+.section-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: var(--text3); margin: 16px 0 8px; }
+
+/* Shop Items */
+.shop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.shop-item {
+  background: rgba(199,125,255,0.07); border: 1.5px solid rgba(199,125,255,0.15);
+  border-radius: 16px; padding: 12px; text-align: center; cursor: pointer;
+  transition: all 0.2s;
+}
+.shop-item:hover { background: rgba(199,125,255,0.15); transform: translateY(-2px); }
+.shop-item.owned { opacity: 0.6; cursor: default; border-color: var(--accent3); background: rgba(255,209,102,0.1); }
+.shop-item.cant-afford { opacity: 0.5; cursor: not-allowed; }
+.shop-emoji { font-size: 1.8rem; margin-bottom: 4px; }
+.shop-name { font-weight: 700; font-size: 0.82rem; color: var(--text); margin-bottom: 2px; }
+.shop-desc { font-size: 0.68rem; color: var(--text2); margin-bottom: 6px; }
+.shop-price { font-family: var(--font-title); color: var(--coin); font-size: 0.95rem; }
+
+/* Skin grid */
+.skin-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.skin-item {
+  border: 2px solid rgba(199,125,255,0.2); border-radius: 14px; padding: 8px 4px;
+  text-align: center; cursor: pointer; transition: all 0.2s; background: rgba(199,125,255,0.05);
+}
+.skin-item.active { border-color: var(--accent); background: rgba(199,125,255,0.2); }
+.skin-item.locked-skin { opacity: 0.45; cursor: not-allowed; }
+.skin-emoji { font-size: 1.6rem; }
+.skin-name { font-size: 0.58rem; font-weight: 700; color: var(--text2); margin-top: 2px; }
+
+/* Achievement badges */
+.achievement-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.badge {
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(199,125,255,0.07); border: 1.5px solid rgba(199,125,255,0.12);
+  border-radius: 14px; padding: 10px 12px;
+}
+.badge.earned { border-color: var(--accent3); background: rgba(255,209,102,0.1); }
+.badge-icon { font-size: 1.4rem; flex-shrink: 0; }
+.badge-info { min-width: 0; }
+.badge-name { font-size: 0.75rem; font-weight: 700; color: var(--text); }
+.badge-desc { font-size: 0.62rem; color: var(--text2); }
+
+/* Stats */
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.stat-card {
+  background: rgba(199,125,255,0.07); border-radius: 14px; padding: 12px;
+  border: 1px solid rgba(199,125,255,0.12); text-align: center;
+}
+.stat-val { font-family: var(--font-title); font-size: 1.4rem; color: var(--accent); }
+.stat-lbl { font-size: 0.68rem; color: var(--text2); font-weight: 600; margin-top: 2px; }
+
+/* Settings */
+.setting-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgba(199,125,255,0.1); }
+.setting-lbl { font-weight: 600; font-size: 0.9rem; color: var(--text); }
+.toggle {
+  position: relative; width: 46px; height: 26px; border-radius: 13px;
+  background: rgba(199,125,255,0.2); cursor: pointer; transition: background 0.3s; border: none;
+}
+.toggle.on { background: linear-gradient(135deg, var(--accent), var(--accent2)); }
+.toggle::after {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px;
+  border-radius: 50%; background: #fff; transition: transform 0.3s;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+}
+.toggle.on::after { transform: translateX(20px); }
+
+/* ===== BOTTOM BAR ===== */
+#bottom-bar {
+  display: flex; gap: 8px; padding: 0 4px;
+}
+.action-btn {
+  flex: 1; padding: 10px 8px; border: none; border-radius: 16px;
+  background: rgba(199,125,255,0.12); border: 1.5px solid rgba(199,125,255,0.18);
+  color: var(--text); font-family: var(--font-body); font-weight: 700; font-size: 0.82rem;
+  cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  transition: all 0.2s; backdrop-filter: blur(8px);
+}
+.action-btn:hover { background: rgba(199,125,255,0.25); transform: translateY(-1px); }
+.action-btn:active { transform: translateY(1px); }
+.action-btn .a-icon { font-size: 1.2rem; }
+
+/* Screen shake */
+@keyframes shake {
+  0%,100% { transform: translate(0,0) rotate(0); }
+  20% { transform: translate(-3px,2px) rotate(-0.5deg); }
+  40% { transform: translate(3px,-2px) rotate(0.5deg); }
+  60% { transform: translate(-2px,3px) rotate(-0.3deg); }
+  80% { transform: translate(2px,-1px) rotate(0.3deg); }
+}
+body.shaking { animation: shake 0.2s ease-out; }
+
+/* Dizzy stars around dummy */
+.dizzy-star {
+  position: fixed; pointer-events: none; z-index: 30; font-size: 1.2rem;
+  animation: orbitStar 1.2s linear forwards;
+}
+@keyframes orbitStar {
+  0% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.3); }
+}
+
+/* Screen size warning */
+.size-warn { display: none; }
+@media (min-width: 541px) { #app { padding: 10px calc((100vw - 540px)/2 + 12px); } }
+@media (max-height: 600px) {
+  #dummy-svg { width: 110px; height: 124px; }
+  #dummy-wrap { width: 130px; height: 140px; }
+}
+
+/* Scrollbar in panels */
+.panel-sheet::-webkit-scrollbar { width: 4px; }
+.panel-sheet::-webkit-scrollbar-track { background: transparent; }
+.panel-sheet::-webkit-scrollbar-thumb { background: rgba(199,125,255,0.3); border-radius: 4px; }
+
+/* notification dot */
+.notif-dot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: #ff4466; }
+</style>
+</head>
+<body>
+<!-- Background floating particles canvas -->
+<canvas id="bg-canvas"></canvas>
+<!-- Foreground effects canvas -->
+<canvas id="fx-canvas"></canvas>
+
+<!-- DAILY REWARD MODAL -->
+<div id="daily-banner" role="dialog" aria-label="Daily reward">
+  <div class="modal-card">
+    <div class="modal-title">🎁 Daily Reward!</div>
+    <div class="modal-sub">You came back! Here's your treat.</div>
+    <div class="modal-reward" id="daily-reward-display">🪙 +500</div>
+    <button class="btn-primary" id="claim-daily">Claim & Play!</button>
+  </div>
+</div>
+
+<!-- CRITICAL BONK BANNER -->
+<div id="critical-banner">⚡ CRITICAL BONK! ⚡</div>
+
+<!-- TREASURE BOX -->
+<div id="treasure-wrap" title="Click for treasure!">🎁</div>
+
+<!-- SHOP PANEL -->
+<div class="side-panel" id="shop-panel" role="dialog" aria-label="Shop">
+  <div class="panel-sheet">
+    <div class="panel-handle"></div>
+    <div class="panel-title">🛍️ Shop</div>
+    <div class="section-label">Upgrades</div>
+    <div class="shop-grid" id="upgrade-list"></div>
+    <div class="section-label">Weapon Skins</div>
+    <div class="skin-grid" id="skin-list"></div>
+    <div class="section-label">Particle Themes</div>
+    <div class="skin-grid" id="particle-list"></div>
+    <br>
+    <button class="btn-primary" style="width:100%" id="close-shop">Close</button>
+  </div>
+</div>
+
+<!-- STATS PANEL -->
+<div class="side-panel" id="stats-panel" role="dialog" aria-label="Statistics">
+  <div class="panel-sheet">
+    <div class="panel-handle"></div>
+    <div class="panel-title">📊 Stats & Badges</div>
+    <div class="section-label">Lifetime Stats</div>
+    <div class="stat-grid" id="stat-grid"></div>
+    <div class="section-label">Achievements</div>
+    <div class="achievement-grid" id="badge-grid"></div>
+    <br>
+    <button class="btn-primary" style="width:100%" id="close-stats">Close</button>
+  </div>
+</div>
+
+<!-- SETTINGS PANEL -->
+<div class="side-panel" id="settings-panel" role="dialog" aria-label="Settings">
+  <div class="panel-sheet">
+    <div class="panel-handle"></div>
+    <div class="panel-title">⚙️ Settings</div>
+    <div class="setting-row">
+      <span class="setting-lbl">🌙 Dark Mode</span>
+      <button class="toggle" id="toggle-dark" aria-label="Toggle dark mode"></button>
+    </div>
+    <div class="setting-row">
+      <span class="setting-lbl">🎵 Music</span>
+      <button class="toggle" id="toggle-music" aria-label="Toggle music"></button>
+    </div>
+    <div class="setting-row">
+      <span class="setting-lbl">🔊 Sound Effects</span>
+      <button class="toggle" id="toggle-sfx" aria-label="Toggle sound effects"></button>
+    </div>
+    <div class="setting-row">
+      <span class="setting-lbl">📳 Vibration</span>
+      <button class="toggle" id="toggle-vibration" aria-label="Toggle vibration"></button>
+    </div>
+    <div class="setting-row">
+      <span class="setting-lbl">✨ Particles</span>
+      <button class="toggle" id="toggle-particles" aria-label="Toggle particles"></button>
+    </div>
+    <br>
+    <button class="btn-primary" style="width:100%;background:linear-gradient(135deg,#ff6b6b,#ff8c42)" id="reset-btn">🗑️ Reset All Data</button>
+    <br><br>
+    <button class="btn-primary" style="width:100%" id="close-settings">Close</button>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <!-- TOP BAR -->
+  <div id="top-bar">
+    <div id="coin-display"><span class="coin-icon">🪙</span><span id="coin-count">0</span></div>
+    <div id="combo-bar">
+      <div id="combo-label">COMBO</div>
+      <div id="combo-text">x1</div>
+      <div id="combo-fill-wrap"><div id="combo-fill"></div></div>
+    </div>
+    <div class="top-btns">
+      <button class="icon-btn" id="btn-stats" title="Stats & Badges">📊</button>
+      <button class="icon-btn" id="btn-settings" title="Settings">⚙️</button>
+    </div>
+  </div>
+
+  <!-- WEAPON ARSENAL (CHANGED: added label row with keyboard hint, all weapons free) -->
+  <div id="arsenal-section">
+    <div id="arsenal-label-row">
+      <span id="arsenal-title">⚔️ Weapon Arsenal</span>
+      <span id="arsenal-hint">Keys 1–0 to switch</span>
+    </div>
+    <div id="weapon-bar"></div>
+  </div>
+
+  <!-- ARENA -->
+  <div id="arena">
+    <div id="dummy-wrap" role="button" aria-label="Bonk the dummy!" tabindex="0">
+      <svg id="dummy-svg" viewBox="0 0 160 180" xmlns="http://www.w3.org/2000/svg" overflow="visible">
+        <!-- Shadow -->
+        <ellipse cx="80" cy="172" rx="42" ry="8" fill="rgba(0,0,0,0.08)" id="dummy-shadow"/>
+        <!-- Body group - animated -->
+        <g id="dummy-body-group">
+          <!-- Body -->
+          <rect id="db-body" x="42" y="90" width="76" height="80" rx="28" fill="#a8d8ea"/>
+          <!-- Belly highlight -->
+          <ellipse cx="80" cy="120" rx="22" ry="26" fill="rgba(255,255,255,0.25)"/>
+          <!-- Tummy button -->
+          <circle cx="80" cy="130" r="5" fill="rgba(0,0,0,0.08)"/>
+          <!-- Arms -->
+          <ellipse id="db-arm-l" cx="30" cy="115" rx="14" ry="10" fill="#a8d8ea" transform="rotate(-15,30,115)"/>
+          <ellipse id="db-arm-r" cx="130" cy="115" rx="14" ry="10" fill="#a8d8ea" transform="rotate(15,130,115)"/>
+          <!-- Paws -->
+          <circle cx="22" cy="121" r="9" fill="#ffd6e0"/>
+          <circle cx="138" cy="121" r="9" fill="#ffd6e0"/>
+          <!-- Head -->
+          <circle id="db-head" cx="80" cy="68" r="42" fill="#ffe0b2"/>
+          <!-- Head blush -->
+          <circle cx="57" cy="80" r="9" fill="#ffb3c6" opacity="0.5"/>
+          <circle cx="103" cy="80" r="9" fill="#ffb3c6" opacity="0.5"/>
+          <!-- Eyes (normal) -->
+          <g id="eyes-normal">
+            <circle cx="66" cy="62" r="9" fill="#fff"/>
+            <circle cx="94" cy="62" r="9" fill="#fff"/>
+            <circle cx="68" cy="63" r="5" fill="#3d2060"/>
+            <circle cx="96" cy="63" r="5" fill="#3d2060"/>
+            <circle cx="70" cy="61" r="1.5" fill="#fff"/>
+            <circle cx="98" cy="61" r="1.5" fill="#fff"/>
+          </g>
+          <!-- Eyes (dizzy) - hidden initially -->
+          <g id="eyes-dizzy" display="none">
+            <text x="60" y="68" font-size="14" text-anchor="middle" fill="#3d2060" font-weight="bold">✕</text>
+            <text x="89" y="68" font-size="14" text-anchor="middle" fill="#3d2060" font-weight="bold">✕</text>
+          </g>
+          <!-- Eyes (happy) - hidden initially -->
+          <g id="eyes-happy" display="none">
+            <path d="M 59 65 Q 66 58 73 65" stroke="#3d2060" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            <path d="M 87 65 Q 94 58 101 65" stroke="#3d2060" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          </g>
+          <!-- Mouth (normal) -->
+          <g id="mouth-normal">
+            <path d="M 68 84 Q 80 92 92 84" stroke="#c0855a" stroke-width="2" fill="none" stroke-linecap="round"/>
+          </g>
+          <!-- Mouth (ouch) -->
+          <g id="mouth-ouch" display="none">
+            <ellipse cx="80" cy="87" rx="8" ry="5" fill="#c0855a"/>
+            <ellipse cx="80" cy="86" rx="6" ry="3" fill="#9b3a2a"/>
+          </g>
+          <!-- Mouth (laugh) -->
+          <g id="mouth-laugh" display="none">
+            <path d="M 65 85 Q 80 98 95 85" stroke="#c0855a" stroke-width="2.5" fill="rgba(200,100,60,0.2)" stroke-linecap="round"/>
+          </g>
+          <!-- Ears -->
+          <circle cx="40" cy="50" r="14" fill="#ffe0b2"/>
+          <circle cx="120" cy="50" r="14" fill="#ffe0b2"/>
+          <circle cx="40" cy="50" r="8" fill="#ffb3c6"/>
+          <circle cx="120" cy="50" r="8" fill="#ffb3c6"/>
+          <!-- Feet -->
+          <ellipse cx="63" cy="170" rx="16" ry="8" fill="#ffd6e0"/>
+          <ellipse cx="97" cy="170" rx="16" ry="8" fill="#ffd6e0"/>
+          <!-- Belly stripes -->
+          <line x1="67" y1="102" x2="93" y2="102" stroke="rgba(255,255,255,0.4)" stroke-width="2" stroke-linecap="round"/>
+          <line x1="63" y1="110" x2="97" y2="110" stroke="rgba(255,255,255,0.3)" stroke-width="2" stroke-linecap="round"/>
+        </g>
+        <!-- Weapon display (rendered on top, outside body group for positioning) -->
+        <g id="weapon-display" transform="translate(-20,-20)"></g>
+      </svg>
+      <!-- Reaction text bubble -->
+      <div id="reaction-bubble" style="position:absolute;top:-20px;left:50%;transform:translateX(-50%);font-family:var(--font-title);font-size:1.1rem;color:var(--text);opacity:0;transition:opacity 0.3s;white-space:nowrap;"></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM BAR -->
+  <div id="bottom-bar">
+    <button class="action-btn" id="btn-shop">
+      <span class="a-icon">🛍️</span><span>Shop</span>
+    </button>
+    <button class="action-btn" id="btn-daily" style="position:relative">
+      <span class="a-icon">🎁</span><span>Daily</span>
+      <div class="notif-dot" id="daily-dot" style="display:none"></div>
+    </button>
+    <button class="action-btn" id="btn-share">
+      <span class="a-icon">🏆</span><span>Rank</span>
+    </button>
+  </div>
+</div>
+
+<script>
+/* =============================================
+   BONK BLAST! — Complete Game Engine
+   ============================================= */
+
+// =================== STATE ===================
+const DEFAULT_STATE = {
+  coins: 0,
+  totalTaps: 0,
+  totalCoins: 0,
+  highestCombo: 1,
+  criticalBonks: 0,
+  treasuresOpened: 0,
+  lastLogin: 0,
+  darkMode: false,
+  music: true,
+  sfx: true,
+  vibration: true,
+  particles: true,
+  activeWeapon: 0,
+  activeSkin: 0,
+  activeParticle: 0,
+  // CHANGED: all weapons unlocked from the start — array populated after WEAPONS is defined
+  unlockedWeapons: [],
+  unlockedSkins: [0],
+  unlockedParticles: [0],
+  upgrades: {},
+  badges: {}
+};
+let G = { ...DEFAULT_STATE };
+
+// =================== DATA ===================
+// CHANGED: All weapons are free and unlocked by default.
+// Removed 'cost' fields. Added 10 new fun weapons (ids 9–18).
+// Any future weapon added here will automatically be unlocked on load.
+const WEAPONS = [
+  { id:0,  emoji:'👊', name:'Fist',            label:'Fist',     color:'#c77dff', particles:['✨','💫'] },
+  { id:1,  emoji:'🔨', name:'Foam Hammer',     label:'Hammer',   color:'#ff6b6b', particles:['💥','⭐','🌟'] },
+  { id:2,  emoji:'🐔', name:'Rubber Chicken',  label:'Chicken',  color:'#ffd166', particles:['💛','🌀','✨'] },
+  { id:3,  emoji:'🛏️', name:'Pillow',          label:'Pillow',   color:'#a8d8ea', particles:['💤','⭐','🌸'] },
+  { id:4,  emoji:'🫧', name:'Bubble Gun',      label:'Bubbles',  color:'#89c4e1', particles:['🫧','💙','❄️'] },
+  { id:5,  emoji:'⚔️', name:'Toy Sword',       label:'Sword',    color:'#c77dff', particles:['✨','💜','⭐'] },
+  { id:6,  emoji:'🪄', name:'Magic Wand',      label:'Wand',     color:'#ffd166', particles:['⭐','🌟','✨','💫'] },
+  { id:7,  emoji:'🟢', name:'Slime Cannon',    label:'Slime',    color:'#4caf50', particles:['💚','🟢','✨'] },
+  { id:8,  emoji:'🍌', name:'Banana Throw',    label:'Banana',   color:'#ffd166', particles:['🍌','⭐','💛'] },
+  // CHANGED: 10 new fun weapons below (ids 9–18)
+  { id:9,  emoji:'✏️', name:'Giant Pencil',    label:'Pencil',   color:'#ffd166', particles:['✏️','💛','⭐'] },
+  { id:10, emoji:'🎾', name:'Tennis Racket',   label:'Tennis',   color:'#a8ff82', particles:['🎾','💚','✨'] },
+  { id:11, emoji:'💦', name:'Water Balloon',   label:'Balloon',  color:'#89c4e1', particles:['💦','🫧','💙'] },
+  { id:12, emoji:'🦈', name:'Plush Shark',     label:'Shark',    color:'#5bc0de', particles:['🦈','💙','⭐'] },
+  { id:13, emoji:'🌈', name:'Rainbow Laser',   label:'Laser',    color:'#ff85c2', particles:['🌈','💜','⭐','💛'] },
+  { id:14, emoji:'❄️', name:'Snowball',         label:'Snow',     color:'#e0f4ff', particles:['❄️','🌨️','💙','⭐'] },
+  { id:15, emoji:'🪃', name:'Boomerang',       label:'Boom',     color:'#ff9a3c', particles:['🪃','💛','✨'] },
+  { id:16, emoji:'🍕', name:'Pizza Slice',     label:'Pizza',    color:'#ff6b35', particles:['🍕','⭐','💛'] },
+  { id:17, emoji:'💬', name:'Emoji Cannon',    label:'Emoji',    color:'#ffd166', particles:['😄','🤩','💥','🎉','😂'] },
+  { id:18, emoji:'🎊', name:'Confetti Blaster',label:'Confetti', color:'#ff85c2', particles:['🎊','🎉','🌟','🎈','💜','💛'] },
+];
+
+const SKINS = [
+  { id:0, emoji:'🐻', name:'Bear', unlocked:true, bodyColor:'#ffe0b2', accentColor:'#ffd6e0' },
+  { id:1, emoji:'🐱', name:'Kitty', cost:500 },
+  { id:2, emoji:'🐸', name:'Frog', cost:800 },
+  { id:3, emoji:'🐼', name:'Panda', cost:1200 },
+  { id:4, emoji:'🤖', name:'Robot', cost:1500 },
+  { id:5, emoji:'👾', name:'Alien', cost:2000 },
+  { id:6, emoji:'🦊', name:'Fox', cost:2500 },
+  { id:7, emoji:'🦄', name:'Unicorn', cost:3500 },
+];
+
+const SKIN_COLORS = {
+  0: { body:'#ffe0b2', head:'#ffe0b2', arm:'#a8d8ea', ear:'#ffe0b2', earInner:'#ffb3c6', paw:'#ffd6e0', belly:'#a8d8ea', foot:'#ffd6e0' },
+  1: { body:'#f9d5e5', head:'#f9d5e5', arm:'#c9e8f5', ear:'#f9d5e5', earInner:'#ffb3c6', paw:'#fce4ec', belly:'#c9e8f5', foot:'#fce4ec' },
+  2: { body:'#c8f5c8', head:'#c8f5c8', arm:'#b8e8b0', ear:'#c8f5c8', earInner:'#a0d8a0', paw:'#90c890', belly:'#b8e8b0', foot:'#90c890' },
+  3: { body:'#f0f0f0', head:'#f0f0f0', arm:'#333', ear:'#f0f0f0', earInner:'#333', paw:'#333', belly:'#333', foot:'#333' },
+  4: { body:'#b0c4de', head:'#c8d8e8', arm:'#7090a8', ear:'#b0c4de', earInner:'#9bb0c5', paw:'#8aa0b5', belly:'#7090a8', foot:'#8aa0b5' },
+  5: { body:'#c8f5c8', head:'#d0f0d8', arm:'#80c080', ear:'#c8f5c8', earInner:'#60a060', paw:'#70b070', belly:'#80c080', foot:'#70b070' },
+  6: { body:'#ff9a3c', head:'#ffad5c', arm:'#e08030', ear:'#ff9a3c', earInner:'#fff', paw:'#fff', belly:'#e08030', foot:'#fff' },
+  7: { body:'#e8d0f8', head:'#f0e0ff', arm:'#c090e0', ear:'#e8d0f8', earInner:'#ffd6e0', paw:'#ffd6e0', belly:'#c090e0', foot:'#ffd6e0' },
+};
+
+const PARTICLE_THEMES = [
+  { id:0, emoji:'⭐', name:'Stars', unlocked:true, set:['⭐','✨','💫','🌟'] },
+  { id:1, emoji:'🌈', name:'Rainbow', cost:600, set:['🔴','🟠','🟡','🟢','🔵','🟣'] },
+  { id:2, emoji:'🫧', name:'Bubbles', cost:900, set:['🫧','💧','❄️','💙'] },
+  { id:3, emoji:'🌸', name:'Sakura', cost:1200, set:['🌸','🌺','🌷','💮'] },
+  { id:4, emoji:'💎', name:'Gems', cost:2000, set:['💎','💠','🔷','🔹'] },
+];
+
+const UPGRADES = [
+  { id:'combo_speed', emoji:'⚡', name:'Combo Boost', desc:'Longer combo window', levels:[200,500,1200], effect:'Combo lasts longer' },
+  { id:'coin_multi', emoji:'💰', name:'Coin Magnet', desc:'Earn more coins', levels:[300,800,2000], effect:'x1.5 coins per hit' },
+  { id:'crit_chance', emoji:'🎯', name:'Critical Eye', desc:'More critical bonks', levels:[400,1000,2500], effect:'+10% crit chance' },
+  { id:'treasure_freq', emoji:'🎁', name:'Lucky Charm', desc:'Treasure appears more', levels:[600,1500,3500], effect:'Treasure more frequent' },
+];
+
+const BADGES = [
+  { id:'first_bonk', emoji:'🎉', name:'First Bonk!', desc:'Hit the dummy once', check: s => s.totalTaps >= 1 },
+  { id:'tap_100', emoji:'💯', name:'Century', desc:'100 total taps', check: s => s.totalTaps >= 100 },
+  { id:'tap_1000', emoji:'🔥', name:'On Fire', desc:'1,000 total taps', check: s => s.totalTaps >= 1000 },
+  { id:'tap_10000', emoji:'🌋', name:'Unstoppable', desc:'10,000 total taps', check: s => s.totalTaps >= 10000 },
+  { id:'combo_5', emoji:'⚡', name:'Combo Starter', desc:'Reach a 5x combo', check: s => s.highestCombo >= 5 },
+  { id:'combo_15', emoji:'🌪️', name:'Combo King', desc:'Reach a 15x combo', check: s => s.highestCombo >= 15 },
+  { id:'crit_1', emoji:'💥', name:'Critical Hit', desc:'Get a critical bonk', check: s => s.criticalBonks >= 1 },
+  { id:'crit_10', emoji:'🎯', name:'Sharp Eye', desc:'10 critical bonks', check: s => s.criticalBonks >= 10 },
+  { id:'coins_1000', emoji:'🪙', name:'Penny Pincher', desc:'Earn 1,000 coins', check: s => s.totalCoins >= 1000 },
+  { id:'coins_10000', emoji:'💰', name:'Rich Kid', desc:'Earn 10,000 coins', check: s => s.totalCoins >= 10000 },
+  { id:'treasure_5', emoji:'🎁', name:'Treasure Hunter', desc:'Open 5 treasure boxes', check: s => s.treasuresOpened >= 5 },
+  { id:'unlock_weapon', emoji:'🛍️', name:'Shopaholic', desc:'Unlock a new weapon', check: s => s.unlockedWeapons.length >= 2 },
+];
+
+const REACTIONS = ['Ow!','Bonk!','Hey!','Whoa!','Eek!','Yow!','Oof!','*bonk*','Heh!','Again?!'];
+const CRITICAL_CHANCE_BASE = 0.05;
+
+// =================== COMBO ===================
+let combo = 1, comboTimer = null, COMBO_WINDOW = 1200, comboFillPct = 0, comboFillTimer = null;
+
+function getComboWindow() {
+  const lvl = G.upgrades['combo_speed'] || 0;
+  return COMBO_WINDOW + lvl * 400;
+}
+function getCoinMulti() {
+  const lvl = G.upgrades['coin_multi'] || 0;
+  return 1 + lvl * 0.5;
+}
+function getCritChance() {
+  const lvl = G.upgrades['crit_chance'] || 0;
+  return CRITICAL_CHANCE_BASE + lvl * 0.1;
+}
+
+// =================== SAVE/LOAD ===================
+function save() {
+  try { localStorage.setItem('bonkblast_v2', JSON.stringify(G)); } catch(e) {}
+}
+// CHANGED: After loading, always overwrite unlockedWeapons with all weapon IDs.
+// This ensures: (a) new weapons added to WEAPONS are instantly available,
+// (b) old saves that had locked weapons are automatically upgraded,
+// (c) the 'if (!weapon.unlocked)' pattern is irrelevant — every weapon is always in the list.
+function unlockAllWeapons() {
+  G.unlockedWeapons = WEAPONS.map(w => w.id);
+}
+function load() {
+  try {
+    const d = localStorage.getItem('bonkblast_v2');
+    if (d) G = { ...DEFAULT_STATE, ...JSON.parse(d) };
+  } catch(e) {}
+  // CHANGED: Always unlock every weapon, ignoring whatever was saved
+  unlockAllWeapons();
+}
+
+// =================== AUDIO ===================
+let audioCtx = null;
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function playTone(freq, type, duration, vol=0.3, attack=0.01, decay=0.1) {
+  if (!G.sfx) return;
+  try {
+    const ctx = getAudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.6, ctx.currentTime + duration);
+    gain.gain.setValueAtTime(0, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(vol, ctx.currentTime + attack);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + duration);
+  } catch(e){}
+}
+
+const WEAPON_SOUNDS = {
+  0: () => { playTone(200,'sine',0.18,0.35); playTone(150,'triangle',0.12,0.2); },
+  1: () => { playTone(100,'sawtooth',0.25,0.4); playTone(80,'triangle',0.2,0.3); },
+  2: () => { playTone(500,'sine',0.12,0.3); playTone(600,'sine',0.1,0.25); },
+  3: () => { playTone(160,'sine',0.2,0.2); playTone(120,'sine',0.15,0.3); },
+  4: () => { playTone(800,'sine',0.08,0.2); playTone(1000,'sine',0.06,0.15); },
+  5: () => { playTone(300,'sawtooth',0.15,0.2); playTone(400,'sine',0.1,0.25); },
+  6: () => { [400,500,600,700,800].forEach((f,i) => { setTimeout(()=>playTone(f,'sine',0.12,0.18),i*30); }); },
+  7: () => { playTone(80,'sawtooth',0.3,0.3); playTone(60,'triangle',0.25,0.4); },
+  8: () => { playTone(250,'triangle',0.2,0.15); playTone(200,'sine',0.15,0.2); },
+  // CHANGED: sounds for 10 new weapons
+  9:  () => { playTone(350,'sawtooth',0.1,0.2); playTone(280,'triangle',0.1,0.15); }, // Giant Pencil — scratchy
+  10: () => { playTone(420,'sine',0.08,0.25); playTone(380,'sine',0.12,0.3); },        // Tennis — springy
+  11: () => { playTone(600,'sine',0.06,0.2); playTone(500,'sine',0.08,0.25); },        // Water Balloon — splashy
+  12: () => { playTone(90,'sawtooth',0.3,0.35); playTone(70,'triangle',0.22,0.3); },   // Plush Shark — chompy
+  13: () => { [300,500,700,900,1100].forEach((f,i)=>setTimeout(()=>playTone(f,'sine',0.08,0.2),i*20)); }, // Rainbow Laser
+  14: () => { playTone(700,'sine',0.06,0.18); playTone(800,'triangle',0.05,0.15); },   // Snowball — soft whoosh
+  15: () => { playTone(260,'triangle',0.14,0.25); playTone(320,'sine',0.1,0.2); },     // Boomerang — swoosh
+  16: () => { playTone(180,'sine',0.2,0.3); playTone(140,'triangle',0.15,0.25); },     // Pizza — floppy slap
+  17: () => { [550,650,750].forEach((f,i)=>setTimeout(()=>playTone(f,'sine',0.1,0.22),i*40)); }, // Emoji Cannon
+  18: () => { [400,600,800,500,700].forEach((f,i)=>setTimeout(()=>playTone(f,'sine',0.08,0.18),i*25)); }, // Confetti Blaster
+};
+
+// Background music using Web Audio
+let musicGain = null, musicRunning = false;
+function startMusic() {
+  if (musicRunning || !G.music) return;
+  try {
+    const ctx = getAudioCtx();
+    musicGain = ctx.createGain();
+    musicGain.gain.value = 0.04;
+    musicGain.connect(ctx.destination);
+    musicRunning = true;
+    const notes = [261,293,329,349,392,440,493,523];
+    let step = 0;
+    function playNote() {
+      if (!musicRunning) return;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.connect(g); g.connect(musicGain);
+      o.type = 'sine';
+      o.frequency.value = notes[step % notes.length] * (step % 16 < 8 ? 1 : 0.75);
+      g.gain.setValueAtTime(0, ctx.currentTime);
+      g.gain.linearRampToValueAtTime(0.5, ctx.currentTime+0.05);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+0.45);
+      o.start(); o.stop(ctx.currentTime+0.5);
+      step++;
+      setTimeout(playNote, 480 + (step%3)*80);
+    }
+    playNote();
+  } catch(e) {}
+}
+function stopMusic() {
+  musicRunning = false;
+  if (musicGain) { try { musicGain.gain.value = 0; } catch(e) {} musicGain = null; }
+}
+function playCritSound() {
+  if (!G.sfx) return;
+  try {
+    const ctx = getAudioCtx();
+    [440,550,660,880].forEach((f,i) => {
+      setTimeout(()=>{ const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.type='square';o.frequency.value=f;g.gain.setValueAtTime(0.25,ctx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.15);o.start();o.stop(ctx.currentTime+0.15); },i*60);
+    });
+  } catch(e){}
+}
+function playTreasureSound() {
+  if (!G.sfx) return;
+  try {
+    const ctx = getAudioCtx();
+    [523,659,784,1047].forEach((f,i)=>setTimeout(()=>playTone(f,'sine',0.2,0.25),i*80));
+  } catch(e){}
+}
+
+// =================== FX CANVAS ===================
+const fxCanvas = document.getElementById('fx-canvas');
+const fxCtx = fxCanvas.getContext('2d');
+let fxParticles = [];
+
+function resizeFxCanvas() {
+  fxCanvas.width = window.innerWidth;
+  fxCanvas.height = window.innerHeight;
+}
+
+function spawnParticles(x, y, count, weaponId, isCrit) {
+  if (!G.particles) return;
+  const theme = PARTICLE_THEMES[G.activeParticle] || PARTICLE_THEMES[0];
+  const weapon = WEAPONS[weaponId] || WEAPONS[0];
+  const emojis = isCrit ? ['⭐','🌟','💫','✨','💥'] : [...theme.set, ...weapon.particles];
+  for (let i = 0; i < count; i++) {
+    const angle = (Math.random() * Math.PI * 2);
+    const speed = 2 + Math.random() * 5 + (isCrit ? 3 : 0);
+    fxParticles.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 2,
+      emoji: emojis[Math.floor(Math.random() * emojis.length)],
+      size: 14 + Math.random() * 14 + (isCrit ? 8 : 0),
+      life: 1,
+      decay: 0.018 + Math.random() * 0.025,
+      rot: Math.random() * Math.PI * 2,
+      rotV: (Math.random() - 0.5) * 0.2,
+    });
+  }
+}
+
+function tickFx() {
+  fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+  for (let i = fxParticles.length - 1; i >= 0; i--) {
+    const p = fxParticles[i];
+    p.x += p.vx; p.y += p.vy; p.vy += 0.15;
+    p.vx *= 0.97; p.life -= p.decay; p.rot += p.rotV;
+    if (p.life <= 0) { fxParticles.splice(i,1); continue; }
+    fxCtx.save();
+    fxCtx.globalAlpha = p.life;
+    fxCtx.font = `${p.size}px serif`;
+    fxCtx.translate(p.x, p.y);
+    fxCtx.rotate(p.rot);
+    fxCtx.fillText(p.emoji, -p.size/2, p.size/2);
+    fxCtx.restore();
+  }
+  requestAnimationFrame(tickFx);
+}
+
+// =================== BG CANVAS ===================
+const bgCanvas = document.getElementById('bg-canvas');
+const bgCtx = bgCanvas.getContext('2d');
+let bgParticles = [];
+
+function resizeBgCanvas() {
+  bgCanvas.width = window.innerWidth;
+  bgCanvas.height = window.innerHeight;
+}
+
+function initBgParticles() {
+  bgParticles = [];
+  const count = Math.floor(window.innerWidth / 80);
+  for (let i = 0; i < count; i++) {
+    bgParticles.push({
+      x: Math.random() * bgCanvas.width,
+      y: Math.random() * bgCanvas.height,
+      r: 6 + Math.random() * 18,
+      vx: (Math.random()-0.5)*0.3,
+      vy: -0.2 - Math.random()*0.4,
+      alpha: 0.04 + Math.random()*0.1,
+      color: ['#c77dff','#ff85c2','#a8d8ea','#ffd166'][Math.floor(Math.random()*4)],
+    });
+  }
+}
+
+function tickBg() {
+  bgCtx.clearRect(0,0,bgCanvas.width,bgCanvas.height);
+  bgParticles.forEach(p => {
+    p.x += p.vx; p.y += p.vy;
+    if (p.y < -p.r) p.y = bgCanvas.height + p.r;
+    if (p.x < -p.r) p.x = bgCanvas.width + p.r;
+    if (p.x > bgCanvas.width + p.r) p.x = -p.r;
+    bgCtx.beginPath();
+    bgCtx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+    bgCtx.fillStyle = p.color;
+    bgCtx.globalAlpha = p.alpha;
+    bgCtx.fill();
+  });
+  bgCtx.globalAlpha = 1;
+  requestAnimationFrame(tickBg);
+}
+
+// =================== DUMMY ANIMATION ===================
+const dummyGroup = document.getElementById('dummy-body-group');
+const dummyShadow = document.getElementById('dummy-shadow');
+let squashTimer = null, reactionTimer = null;
+
+function squashDummy(isCrit) {
+  if (squashTimer) clearTimeout(squashTimer);
+  dummyGroup.style.transform = isCrit
+    ? 'scaleX(1.35) scaleY(0.65) translateY(12px)'
+    : 'scaleX(1.2) scaleY(0.82) translateY(6px)';
+  dummyGroup.style.transformOrigin = 'center bottom';
+  dummyShadow.setAttribute('rx', isCrit ? '56' : '50');
+  dummyShadow.setAttribute('ry', isCrit ? '12' : '10');
+  squashTimer = setTimeout(() => {
+    dummyGroup.style.transform = '';
+    dummyShadow.setAttribute('rx','42');
+    dummyShadow.setAttribute('ry','8');
+  }, isCrit ? 220 : 140);
+}
+
+function setFace(state) {
+  const states = { normal:'eyes-normal mouth-normal', dizzy:'eyes-dizzy mouth-ouch', happy:'eyes-happy mouth-laugh', ouch:'eyes-normal mouth-ouch' };
+  ['eyes-normal','eyes-dizzy','eyes-happy','mouth-normal','mouth-ouch','mouth-laugh'].forEach(id => {
+    document.getElementById(id).setAttribute('display','none');
+  });
+  const show = states[state] || states.normal;
+  show.split(' ').forEach(id => document.getElementById(id).removeAttribute('display'));
+}
+
+function showReaction(text) {
+  const el = document.getElementById('reaction-bubble');
+  el.textContent = text; el.style.opacity = '1';
+  if (reactionTimer) clearTimeout(reactionTimer);
+  reactionTimer = setTimeout(() => { el.style.opacity = '0'; }, 800);
+}
+
+// =================== SKIN APPLICATION ===================
+function applySkin(skinId) {
+  const c = SKIN_COLORS[skinId] || SKIN_COLORS[0];
+  const q = id => document.getElementById(id);
+  q('db-body').style.fill = c.arm;
+  q('db-arm-l').style.fill = c.arm;
+  q('db-arm-r').style.fill = c.arm;
+  q('db-head').style.fill = c.head;
+  const svgEl = document.getElementById('dummy-svg');
+  // Ears
+  const ears = svgEl.querySelectorAll('circle[cx="40"][cy="50"], circle[cx="120"][cy="50"]');
+  ears.forEach((e,i) => { e.style.fill = i===0||i===2 ? c.ear : c.earInner; });
+  // Paws
+  const paws = svgEl.querySelectorAll('circle[cx="22"], circle[cx="138"]');
+  paws.forEach(e => e.style.fill = c.paw);
+  // Feet
+  const feet = svgEl.querySelectorAll('ellipse[cx="63"][cy="170"], ellipse[cx="97"][cy="170"]');
+  feet.forEach(e => e.style.fill = c.foot);
+}
+
+// =================== WEAPON DISPLAY ===================
+function updateWeaponDisplay() {
+  const w = WEAPONS[G.activeWeapon];
+  const wEl = document.getElementById('weapon-display');
+  wEl.innerHTML = `<text font-size="40" text-anchor="middle" x="80" y="40" transform="rotate(-30,80,40)">${w.emoji}</text>`;
+}
+
+// =================== FLOAT TEXT ===================
+function spawnFloatText(x, y, text, color, size) {
+  const el = document.createElement('div');
+  el.className = 'float-text';
+  el.textContent = text;
+  el.style.cssText = `left:${x}px;top:${y}px;color:${color||'var(--accent)'};font-size:${size||'1.4rem'}`;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1100);
+}
+
+// =================== SCREEN SHAKE ===================
+function shakeScreen(intensity) {
+  document.body.classList.add('shaking');
+  setTimeout(() => document.body.classList.remove('shaking'), 200);
+}
+
+// =================== VIBRATION ===================
+function vibrate(pattern) {
+  if (G.vibration && navigator.vibrate) navigator.vibrate(pattern);
+}
+
+// =================== COMBO SYSTEM ===================
+function incrementCombo() {
+  combo = Math.min(combo + 1, 50);
+  if (combo > G.highestCombo) G.highestCombo = combo;
+  resetComboTimer();
+  updateComboUI();
+}
+function resetComboTimer() {
+  if (comboTimer) clearTimeout(comboTimer);
+  const window = getComboWindow();
+  let start = performance.now();
+  comboFillPct = 100;
+  if (comboFillTimer) cancelAnimationFrame(comboFillTimer);
+  function tick() {
+    const elapsed = performance.now() - start;
+    comboFillPct = Math.max(0, 100 - (elapsed/window)*100);
+    document.getElementById('combo-fill').style.width = comboFillPct + '%';
+    if (comboFillPct > 0) comboFillTimer = requestAnimationFrame(tick);
+  }
+  comboFillTimer = requestAnimationFrame(tick);
+  comboTimer = setTimeout(() => { combo = 1; updateComboUI(); }, window);
+}
+function updateComboUI() {
+  document.getElementById('combo-text').textContent = `x${combo}`;
+}
+
+// =================== COINS ===================
+function addCoins(amount) {
+  const actual = Math.ceil(amount * getCoinMulti());
+  G.coins += actual;
+  G.totalCoins += actual;
+  document.getElementById('coin-count').textContent = formatNum(G.coins);
+  return actual;
+}
+function formatNum(n) {
+  if (n >= 1e6) return (n/1e6).toFixed(1)+'M';
+  if (n >= 1e3) return (n/1e3).toFixed(1)+'K';
+  return Math.floor(n).toString();
+}
+
+// =================== MAIN HIT LOGIC ===================
+function onHit(e) {
+  e.preventDefault();
+  // Get click position
+  const rect = document.getElementById('dummy-wrap').getBoundingClientRect();
+  const cx = rect.left + rect.width/2;
+  const cy = rect.top + rect.height/2;
+  const x = e.touches ? e.touches[0].clientX : (e.clientX || cx);
+  const y = e.touches ? e.touches[0].clientY : (e.clientY || cy);
+
+  G.totalTaps++;
+  incrementCombo();
+
+  const isCrit = Math.random() < getCritChance();
+  const baseCoins = isCrit ? 10 * combo : Math.max(1, combo);
+  const earned = addCoins(baseCoins);
+
+  // Sounds
+  if (WEAPON_SOUNDS[G.activeWeapon]) WEAPON_SOUNDS[G.activeWeapon]();
+
+  // Squash
+  squashDummy(isCrit);
+
+  // Face reaction
+  if (isCrit) { setFace('dizzy'); } else if (combo >= 5) { setFace('happy'); } else { setFace('ouch'); }
+  setTimeout(() => setFace('normal'), isCrit ? 600 : 300);
+
+  // Screen shake
+  if (isCrit) shakeScreen(2); else if (combo >= 10) shakeScreen(1);
+
+  // Vibration
+  vibrate(isCrit ? [10,20,10] : [8]);
+
+  // Particles
+  const particleCount = isCrit ? 18 : Math.min(6 + Math.floor(combo/2), 14);
+  spawnParticles(cx, cy, particleCount, G.activeWeapon, isCrit);
+
+  // Float text
+  const coinText = `+${earned}🪙`;
+  spawnFloatText(x - 20, y - 30, coinText, isCrit ? '#ffd166' : 'var(--accent)', isCrit ? '1.7rem' : '1.2rem');
+  if (combo > 1) spawnFloatText(x + 20, y - 55, `x${combo}!`, 'var(--combo)', '1rem');
+
+  // Reaction text
+  if (isCrit) {
+    showReaction('CRITICAL! 💥');
+  } else {
+    showReaction(REACTIONS[Math.floor(Math.random() * REACTIONS.length)]);
+  }
+
+  // Critical banner
+  if (isCrit) {
+    G.criticalBonks++;
+    playCritSound();
+    showCriticalBanner();
+  }
+
+  // Check badges & save
+  checkBadges();
+  save();
+
+  // Treasure spawn chance
+  const treasureChance = 0.008 + (G.upgrades['treasure_freq']||0)*0.005;
+  if (Math.random() < treasureChance) spawnTreasure();
+}
+
+// =================== CRITICAL BANNER ===================
+let critTimer = null;
+function showCriticalBanner() {
+  const el = document.getElementById('critical-banner');
+  el.classList.add('show');
+  if (critTimer) clearTimeout(critTimer);
+  critTimer = setTimeout(() => el.classList.remove('show'), 1400);
+}
+
+// =================== TREASURE BOX ===================
+let treasureVisible = false, treasureTimeout = null;
+function spawnTreasure() {
+  if (treasureVisible) return;
+  treasureVisible = true;
+  const tw = document.getElementById('treasure-wrap');
+  const margin = 80;
+  const maxX = window.innerWidth - margin*2;
+  const maxY = window.innerHeight - margin*2;
+  tw.style.left = (margin + Math.random()*maxX) + 'px';
+  tw.style.top = (margin + Math.random()*maxY) + 'px';
+  tw.style.display = 'block';
+  treasureTimeout = setTimeout(() => hideTreasure(), 8000);
+}
+function hideTreasure() {
+  treasureVisible = false;
+  document.getElementById('treasure-wrap').style.display = 'none';
+  if (treasureTimeout) clearTimeout(treasureTimeout);
+}
+function openTreasure(e) {
+  e.stopPropagation();
+  if (!treasureVisible) return;
+  const tw = document.getElementById('treasure-wrap');
+  const rect = tw.getBoundingClientRect();
+  const x = rect.left + rect.width/2, y = rect.top + rect.height/2;
+  hideTreasure();
+  G.treasuresOpened++;
+  const bonus = 50 + Math.floor(Math.random()*200);
+  const earned = addCoins(bonus);
+  playTreasureSound();
+  spawnParticles(x, y, 20, G.activeWeapon, true);
+  spawnFloatText(x-20, y-30, `+${earned}🪙 TREASURE!`, '#ffd166', '1.5rem');
+  shakeScreen(1);
+  vibrate([15,10,15,10,15]);
+  checkBadges();
+  save();
+}
+
+// =================== DAILY REWARD ===================
+function checkDaily() {
+  const now = Date.now();
+  const lastDay = new Date(G.lastLogin).toDateString();
+  const today = new Date(now).toDateString();
+  if (lastDay !== today) {
+    document.getElementById('daily-dot').style.display = 'block';
+  }
+}
+function showDailyReward() {
+  const now = Date.now();
+  const lastDay = new Date(G.lastLogin).toDateString();
+  const today = new Date(now).toDateString();
+  const rewardCoins = G.lastLogin === 0 ? 100 : 500;
+  if (lastDay !== today) {
+    document.getElementById('daily-reward-display').textContent = `🪙 +${rewardCoins} Coins!`;
+    document.getElementById('daily-banner').classList.add('show');
+    G._pendingDailyReward = rewardCoins;
+  } else {
+    spawnFloatText(window.innerWidth/2-40, window.innerHeight/2, 'Already claimed today!', 'var(--text2)', '1rem');
+  }
+}
+function claimDaily() {
+  const r = G._pendingDailyReward || 500;
+  addCoins(r);
+  G.lastLogin = Date.now();
+  delete G._pendingDailyReward;
+  document.getElementById('daily-banner').classList.remove('show');
+  document.getElementById('daily-dot').style.display = 'none';
+  playTreasureSound();
+  checkBadges();
+  save();
+}
+
+// =================== BADGES ===================
+function checkBadges() {
+  let newBadge = false;
+  BADGES.forEach(b => {
+    if (!G.badges[b.id] && b.check(G)) {
+      G.badges[b.id] = true;
+      newBadge = true;
+      spawnFloatText(window.innerWidth/2-60, 100, `🏅 ${b.name}!`, '#ffd166', '1.3rem');
+    }
+  });
+  if (newBadge) save();
+}
+
+// =================== WEAPON ARSENAL BAR ===================
+// CHANGED: All weapons are rendered as fully clickable — no locked state, no cost check.
+// Keyboard shortcut hints (1–0) shown on first 10 buttons.
+// Active weapon scrolls into view automatically.
+const KEY_LABELS = ['1','2','3','4','5','6','7','8','9','0'];
+function renderWeaponBar() {
+  const bar = document.getElementById('weapon-bar');
+  bar.innerHTML = '';
+  WEAPONS.forEach((w, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'weapon-btn' + (i === G.activeWeapon ? ' active' : '');
+    btn.setAttribute('aria-label', `${w.name}${i < 10 ? ' (key ' + KEY_LABELS[i] + ')' : ''}`);
+    btn.title = w.name;
+    // CHANGED: keyboard shortcut badge for first 10 weapons
+    const kbdHint = i < 10 ? `<span class="kbd-hint">${KEY_LABELS[i]}</span>` : '';
+    btn.innerHTML = `${kbdHint}<span style="font-size:1.4rem">${w.emoji}</span><span class="wlabel">${w.label}</span>`;
+    // CHANGED: direct equip on click — no unlocked check
+    btn.onclick = () => { G.activeWeapon = i; save(); renderWeaponBar(); updateWeaponDisplay(); };
+    bar.appendChild(btn);
+  });
+  // CHANGED: scroll active weapon into view smoothly
+  const active = bar.querySelector('.weapon-btn.active');
+  if (active) active.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+}
+
+// =================== SHOP ===================
+// CHANGED: Weapons removed from shop — all free. Shop now covers only:
+//   Upgrades | Character Skins | Particle Themes
+function renderShop() {
+  // Upgrades
+  const uList = document.getElementById('upgrade-list');
+  uList.innerHTML = '';
+  UPGRADES.forEach(u => {
+    const lvl = G.upgrades[u.id] || 0;
+    const maxed = lvl >= u.levels.length;
+    const cost = maxed ? 0 : u.levels[lvl];
+    const canAfford = G.coins >= cost;
+    const div = document.createElement('div');
+    div.className = 'shop-item' + (maxed ? ' owned' : (!canAfford ? ' cant-afford' : ''));
+    div.innerHTML = `
+      <div class="shop-emoji">${u.emoji}</div>
+      <div class="shop-name">${u.name} ${maxed ? '(MAX)' : `Lv${lvl+1}`}</div>
+      <div class="shop-desc">${u.effect}</div>
+      <div class="shop-price">${maxed ? '✅ Maxed' : `🪙 ${formatNum(cost)}`}</div>`;
+    if (!maxed && canAfford) {
+      div.onclick = () => {
+        G.coins -= cost;
+        G.upgrades[u.id] = lvl + 1;
+        document.getElementById('coin-count').textContent = formatNum(G.coins);
+        save(); renderShop(); checkBadges();
+        playTone(600,'sine',0.2,0.25);
+      };
+    }
+    uList.appendChild(div);
+  });
+
+  // Character skins (cosmetics only)
+  const sList = document.getElementById('skin-list');
+  sList.innerHTML = '';
+  SKINS.forEach(s => {
+    const owned = G.unlockedSkins.includes(s.id);
+    const active = G.activeSkin === s.id;
+    const canAfford = s.unlocked || owned || G.coins >= (s.cost || 9999);
+    const div = document.createElement('div');
+    div.className = 'skin-item' + (active ? ' active' : '') + ((!owned && !s.unlocked) ? ' locked-skin' : '');
+    div.innerHTML = `<div class="skin-emoji">${s.emoji}</div><div class="skin-name">${s.name}</div><div style="font-size:0.58rem;color:var(--coin)">${owned||s.unlocked ? (active?'Active':'Equip') : '🪙'+formatNum(s.cost)}</div>`;
+    if (owned || s.unlocked) {
+      div.onclick = () => { G.activeSkin = s.id; save(); applySkin(s.id); renderShop(); playTone(500,'sine',0.15,0.2); };
+    } else if (canAfford) {
+      div.onclick = () => {
+        G.coins -= s.cost;
+        G.unlockedSkins.push(s.id);
+        G.activeSkin = s.id;
+        document.getElementById('coin-count').textContent = formatNum(G.coins);
+        save(); applySkin(s.id); renderShop(); checkBadges();
+        playTreasureSound();
+      };
+    }
+    sList.appendChild(div);
+  });
+
+  // Particle themes (cosmetics only)
+  const pList = document.getElementById('particle-list');
+  pList.innerHTML = '';
+  PARTICLE_THEMES.forEach(p => {
+    const owned = G.unlockedParticles.includes(p.id);
+    const active = G.activeParticle === p.id;
+    const canAfford = p.unlocked || owned || G.coins >= (p.cost || 9999);
+    const div = document.createElement('div');
+    div.className = 'skin-item' + (active ? ' active' : '') + ((!owned && !p.unlocked) ? ' locked-skin' : '');
+    div.innerHTML = `<div class="skin-emoji">${p.emoji}</div><div class="skin-name">${p.name}</div><div style="font-size:0.58rem;color:var(--coin)">${owned||p.unlocked ? (active?'Active':'Equip') : '🪙'+formatNum(p.cost)}</div>`;
+    if (owned || p.unlocked) {
+      div.onclick = () => { G.activeParticle = p.id; save(); renderShop(); playTone(500,'sine',0.15,0.2); };
+    } else if (canAfford) {
+      div.onclick = () => {
+        G.coins -= p.cost;
+        G.unlockedParticles.push(p.id);
+        G.activeParticle = p.id;
+        document.getElementById('coin-count').textContent = formatNum(G.coins);
+        save(); renderShop();
+        playTreasureSound();
+      };
+    }
+    pList.appendChild(div);
+  });
+
+  // CHANGED: Weapon purchase block removed entirely.
+  // All weapons are free and available from the arsenal bar — no shop purchase needed.
+  renderWeaponBar();
+}
+
+// =================== STATS ===================
+function renderStats() {
+  const sg = document.getElementById('stat-grid');
+  const stats = [
+    { val: formatNum(G.totalTaps), lbl: 'Total Bonks' },
+    { val: formatNum(G.totalCoins), lbl: 'Coins Earned' },
+    { val: G.highestCombo + 'x', lbl: 'Best Combo' },
+    { val: G.criticalBonks, lbl: 'Critical Bonks' },
+    { val: G.treasuresOpened, lbl: 'Treasures Found' },
+    // CHANGED: always shows full arsenal count since all are unlocked
+    { val: WEAPONS.length, lbl: 'Weapons Available' },
+  ];
+  sg.innerHTML = stats.map(s => `<div class="stat-card"><div class="stat-val">${s.val}</div><div class="stat-lbl">${s.lbl}</div></div>`).join('');
+
+  const bg = document.getElementById('badge-grid');
+  bg.innerHTML = BADGES.map(b => `
+    <div class="badge${G.badges[b.id] ? ' earned' : ''}">
+      <div class="badge-icon">${b.emoji}</div>
+      <div class="badge-info">
+        <div class="badge-name">${b.name}</div>
+        <div class="badge-desc">${b.desc}</div>
+      </div>
+    </div>`).join('');
+}
+
+// =================== SETTINGS ===================
+function updateToggles() {
+  const pairs = [
+    ['toggle-dark', 'darkMode'],
+    ['toggle-music', 'music'],
+    ['toggle-sfx', 'sfx'],
+    ['toggle-vibration', 'vibration'],
+    ['toggle-particles', 'particles'],
+  ];
+  pairs.forEach(([id, key]) => {
+    const el = document.getElementById(id);
+    if (G[key]) el.classList.add('on'); else el.classList.remove('on');
+  });
+  if (G.darkMode) document.body.classList.add('dark'); else document.body.classList.remove('dark');
+  if (G.music && !musicRunning) startMusic(); else if (!G.music) stopMusic();
+}
+function bindToggle(id, key, cb) {
+  document.getElementById(id).onclick = () => {
+    G[key] = !G[key];
+    updateToggles();
+    save();
+    if (cb) cb();
+  };
+}
+
+// =================== PANELS ===================
+function openPanel(id) { document.getElementById(id).classList.add('show'); }
+function closePanel(id) { document.getElementById(id).classList.remove('show'); }
+function closePanelOnBg(panelId) {
+  document.getElementById(panelId).addEventListener('click', e => {
+    if (e.target === document.getElementById(panelId)) closePanel(panelId);
+  });
+}
+
+// =================== RANK PLACEHOLDER ===================
+function showRankInfo() {
+  spawnFloatText(window.innerWidth/2-80, window.innerHeight/2, `Rank: Bonk Master 🏆`, 'var(--accent3)', '1.2rem');
+  setTimeout(() => spawnFloatText(window.innerWidth/2-60, window.innerHeight/2+40, `Total Bonks: ${formatNum(G.totalTaps)}`, 'var(--text2)', '0.95rem'), 300);
+}
+
+// =================== INIT ===================
+function init() {
+  load(); // CHANGED: load() now calls unlockAllWeapons() internally
+  resizeFxCanvas(); resizeBgCanvas(); initBgParticles();
+  tickFx(); tickBg();
+
+  // Apply state
+  document.getElementById('coin-count').textContent = formatNum(G.coins);
+  updateComboUI();
+  renderWeaponBar();
+  updateWeaponDisplay();
+  updateToggles();
+  applySkin(G.activeSkin);
+  checkDaily();
+
+  // Music start on first interaction
+  document.body.addEventListener('pointerdown', () => { if (G.music) startMusic(); }, { once: true });
+
+  // Dummy interactions
+  const dummyWrap = document.getElementById('dummy-wrap');
+  dummyWrap.addEventListener('pointerdown', onHit);
+  dummyWrap.addEventListener('touchstart', e => { e.preventDefault(); onHit(e); }, { passive: false });
+  dummyWrap.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') onHit(e); });
+
+  // CHANGED: Keyboard shortcuts 1–0 to instantly equip weapons by index
+  // 1=Fist, 2=Hammer, 3=Chicken, 4=Pillow, 5=Bubble Gun,
+  // 6=Toy Sword, 7=Magic Wand, 8=Slime Cannon, 9=Banana, 0=Giant Pencil
+  document.addEventListener('keydown', e => {
+    // Don't fire if typing in an input field
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    const keyMap = {'1':0,'2':1,'3':2,'4':3,'5':4,'6':5,'7':6,'8':7,'9':8,'0':9};
+    if (keyMap[e.key] !== undefined) {
+      const idx = keyMap[e.key];
+      if (idx < WEAPONS.length) {
+        G.activeWeapon = idx;
+        save();
+        renderWeaponBar();
+        updateWeaponDisplay();
+        // Visual feedback: flash weapon name
+        const w = WEAPONS[idx];
+        spawnFloatText(window.innerWidth/2 - 40, 80, `${w.emoji} ${w.name}`, 'var(--accent)', '1rem');
+      }
+    }
+  });
+
+  // Treasure
+  document.getElementById('treasure-wrap').addEventListener('click', openTreasure);
+
+  // Bottom bar
+  document.getElementById('btn-shop').onclick = () => { renderShop(); openPanel('shop-panel'); };
+  document.getElementById('btn-daily').onclick = showDailyReward;
+  document.getElementById('btn-share').onclick = showRankInfo;
+
+  // Top bar
+  document.getElementById('btn-stats').onclick = () => { renderStats(); openPanel('stats-panel'); };
+  document.getElementById('btn-settings').onclick = openPanel.bind(null, 'settings-panel');
+
+  // Panel close buttons
+  document.getElementById('close-shop').onclick = () => closePanel('shop-panel');
+  document.getElementById('close-stats').onclick = () => closePanel('stats-panel');
+  document.getElementById('close-settings').onclick = () => closePanel('settings-panel');
+  document.getElementById('claim-daily').onclick = claimDaily;
+
+  // Background close
+  closePanelOnBg('shop-panel');
+  closePanelOnBg('stats-panel');
+  closePanelOnBg('settings-panel');
+  document.getElementById('daily-banner').addEventListener('click', e => {
+    if (e.target === document.getElementById('daily-banner')) document.getElementById('daily-banner').classList.remove('show');
+  });
+
+  // Settings toggles
+  bindToggle('toggle-dark', 'darkMode');
+  bindToggle('toggle-music', 'music', () => { if (G.music) startMusic(); else stopMusic(); });
+  bindToggle('toggle-sfx', 'sfx');
+  bindToggle('toggle-vibration', 'vibration');
+  bindToggle('toggle-particles', 'particles');
+
+  // Reset — CHANGED: unlockAllWeapons called after reset so fresh state also has all weapons
+  document.getElementById('reset-btn').onclick = () => {
+    if (confirm('Reset ALL data? This cannot be undone!')) {
+      G = { ...DEFAULT_STATE };
+      unlockAllWeapons();
+      save();
+      location.reload();
+    }
+  };
+
+  // Resize
+  window.addEventListener('resize', () => { resizeFxCanvas(); resizeBgCanvas(); initBgParticles(); });
+
+  // Show daily reward automatically on first load of the day
+  setTimeout(() => {
+    const lastDay = new Date(G.lastLogin).toDateString();
+    const today = new Date().toDateString();
+    if (G.lastLogin === 0 || lastDay !== today) showDailyReward();
+  }, 800);
+
+  // Check badges initially
+  checkBadges();
+
+  // Idle face animation
+  setInterval(() => {
+    if (combo === 1) {
+      const blink = Math.random() < 0.3;
+      if (blink) {
+        setFace('happy');
+        setTimeout(() => setFace('normal'), 300);
+      }
+    }
+  }, 3000);
+}
+
+// Start!
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
